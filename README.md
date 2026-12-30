@@ -46,7 +46,7 @@ Then open the printed local URL.
 
 ```
 src/
-  routes/        # File-based routes (index, guide, sitemap, __root)
+  routes/        # File-based routes (index, faq, privacy, sitemap, __root)
   components/
     ui/          # Radix-based design-system primitives
     watchlist/   # App-specific feature components
