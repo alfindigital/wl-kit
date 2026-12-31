@@ -48,7 +48,10 @@ describe("analyzeInput", () => {
   });
 
   it("skips section headings containing spaces", () => {
-    expect(analyzeInput("###BANK SECTOR,IDX:BBCA,IDX:BBRI").valid).toEqual(["BBCA", "BBRI"]);
+    for (const separator of [",", ";", "\t", "\n"]) {
+      const pasted = ["###BANK SECTOR", "IDX:BBCA", "IDX:BBRI"].join(separator);
+      expect(analyzeInput(pasted).valid).toEqual(["BBCA", "BBRI"]);
+    }
   });
 
   it("keeps standalone IDX and JK tokens", () => {

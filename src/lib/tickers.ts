@@ -35,7 +35,7 @@ export function analyzeInput(raw: string): InputAnalysis {
   // Strip TradingView section headings, known exchange prefixes, and .JK suffixes
   // before splitting so they never become standalone tokens.
   const cleaned = raw
-    .replace(/###[^,\r\n]*/g, "")
+    .replace(/###[^,;\t\r\n]*/g, "")
     .replace(/(^|[^A-Z0-9])(?:IDX|BINANCE|NASDAQ|NYSE|AMEX|BYBIT|OKX|COINBASE|KRAKEN):/gi, "$1")
     .replace(/\.JK(?=$|[^A-Z0-9])/gi, "");
 
