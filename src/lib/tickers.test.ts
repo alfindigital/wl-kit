@@ -29,6 +29,32 @@ describe("analyzeInput", () => {
     expect(valid).toEqual(["AMMN", "KIJA", "JPFA"]);
   });
 
+  it("removes known exchange prefixes without creating duplicate tokens", () => {
+    const result = analyzeInput("IDX:BBCA,IDX:BBRI,IDX:TLKM");
+    expect(result.valid).toEqual(["BBCA", "BBRI", "TLKM"]);
+    expect(result.duplicates).toEqual([]);
+  });
+
+  it("removes .JK suffixes without creating duplicate tokens", () => {
+    const result = analyzeInput("BBCA.JK BBRI.JK");
+    expect(result.valid).toEqual(["BBCA", "BBRI"]);
+    expect(result.duplicates).toEqual([]);
+  });
+
+  it("skips TradingView section headings without creating duplicate tokens", () => {
+    const result = analyzeInput("###BANK,IDX:BBCA,IDX:BBRI");
+    expect(result.valid).toEqual(["BBCA", "BBRI"]);
+    expect(result.duplicates).toEqual([]);
+  });
+
+  it("skips section headings containing spaces", () => {
+    expect(analyzeInput("###BANK SECTOR,IDX:BBCA,IDX:BBRI").valid).toEqual(["BBCA", "BBRI"]);
+  });
+
+  it("keeps standalone IDX and JK tokens", () => {
+    expect(analyzeInput("IDX JK").valid).toEqual(["IDX", "JK"]);
+  });
+
   it("collects duplicates once and keeps the first occurrence valid", () => {
     const { valid, duplicates } = analyzeInput("BBCA BBCA BBRI BBCA");
     expect(valid).toEqual(["BBCA", "BBRI"]);

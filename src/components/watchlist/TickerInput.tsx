@@ -130,7 +130,11 @@ export const TickerInput = forwardRef<HTMLTextAreaElement, Props>(function Ticke
   // Typeahead: suggest IDX symbols for the token currently being typed at the
   // end of the input (the trailing alphanumeric run).
   const trailing = value.toUpperCase().match(/[A-Z0-9]+$/)?.[0] ?? "";
-  const suggestions = useMemo(() => suggestTickers(trailing), [trailing]);
+  const isJKSuffix = /\.JK$/i.test(value);
+  const suggestions = useMemo(
+    () => (isJKSuffix ? [] : suggestTickers(trailing)),
+    [isJKSuffix, trailing],
+  );
 
   const completeWith = (ticker: string) => {
     const base = trailing ? value.slice(0, value.length - trailing.length) : value;

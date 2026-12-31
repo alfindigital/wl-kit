@@ -32,9 +32,16 @@ export function analyzeInput(raw: string): InputAnalysis {
   else if (hasNl) delimiter = "newline";
   else if (hasSpace) delimiter = "space";
 
+  // Strip TradingView section headings, known exchange prefixes, and .JK suffixes
+  // before splitting so they never become standalone tokens.
+  const cleaned = raw
+    .replace(/###[^,\r\n]*/g, "")
+    .replace(/(^|[^A-Z0-9])(?:IDX|BINANCE|NASDAQ|NYSE|AMEX|BYBIT|OKX|COINBASE|KRAKEN):/gi, "$1")
+    .replace(/\.JK(?=$|[^A-Z0-9])/gi, "");
+
   // Tokenize: split on anything that's not A-Z or 0-9 (after uppercasing).
   // This catches mangled input like "AMMN;;.;KIJA.;.;JPFA" cleanly.
-  const tokens = raw
+  const tokens = cleaned
     .toUpperCase()
     .split(/[^A-Z0-9]+/)
     .map((t) => t.trim())
