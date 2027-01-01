@@ -297,7 +297,8 @@ function Index() {
     const storedDefault = loadDefaultPrefix();
     setDefaultPrefix(storedDefault);
     if (!isExchangePrefix(search.p)) setPrefix(storedDefault);
-    if (sharePayloadKey(search)) return;
+    // Tautan rusak tidak boleh mengosongkan draf yang tersimpan.
+    if (readSharePayload(search, null).input !== undefined) return;
     try {
       const raw = localStorage.getItem("wlkit.session");
       if (!raw) return;
