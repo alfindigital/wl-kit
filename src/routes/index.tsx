@@ -137,10 +137,12 @@ import {
   loadWatchlists,
   saveWatchlists,
   exportAllTXT,
-  importAllTXT,
+  importAllTXTWithLimit,
   MAX_WATCHLISTS,
   type SavedWatchlist,
 } from "@/lib/storage";
+
+import { readSharePayload, sharePayloadKey } from "@/lib/share-link";
 
 const searchSchema = z.object({
   t: z.string().optional(),
@@ -295,7 +297,7 @@ function Index() {
     const storedDefault = loadDefaultPrefix();
     setDefaultPrefix(storedDefault);
     if (!isExchangePrefix(search.p)) setPrefix(storedDefault);
-    if (search.t) return;
+    if (sharePayloadKey(search)) return;
     try {
       const raw = localStorage.getItem("wlkit.session");
       if (!raw) return;
@@ -340,17 +342,28 @@ function Index() {
     return () => window.clearTimeout(id);
   }, [input, format, sortMode, prefix]);
 
+  const appliedSharePayload = useRef<string | null>(null);
   useEffect(() => {
-    if (search.c && typeof search.c === "string") {
-      try {
-        const decoded = LZString.decompressFromEncodedURIComponent(search.c);
-        if (decoded) setInput(decoded.replace(/,/g, "\n"));
-      } catch {
-        // ignore malformed compressed payload
-      }
-    } else if (search.t && typeof search.t === "string") {
-      setInput(search.t.replace(/,/g, "\n"));
-    }
+    const link = { t: search.t, c: search.c };
+    const result = readSharePayload(link, appliedSharePayload.current);
+    appliedSharePayload.current = result.payload;
+    if (result.input === undefined) return;
+    setInput(result.input);
+    setLoadedName(null);
+    setLoadedId(null);
+    setLoadedOriginal([]);
+    void navigate({
+      replace: true,
+      search: (prev) => {
+        // Do not consume a newer link if another navigation arrived meanwhile.
+        if (sharePayloadKey(prev) !== result.payload) return prev;
+        const { t: _t, c: _c, ...remaining } = prev;
+        return remaining;
+      },
+    });
+  }, [search.t, search.c, navigate]);
+
+  useEffect(() => {
     if (search.f && ["tradingview", "plain", "newline"].includes(search.f)) {
       setFormat(search.f);
     }
@@ -363,7 +376,7 @@ function Index() {
       setDefaultPrefix(search.p);
       saveDefaultPrefix(search.p);
     }
-  }, [search.t, search.c, search.f, search.s, search.p]);
+  }, [search.f, search.s, search.p]);
 
   useEffect(() => {
     if (!search.t && !search.c) {
@@ -572,14 +585,12 @@ function Index() {
     try {
       const text = await file.text();
       const snapshot = saved;
-      const { merged, added, skipped } = importAllTXT(saved, text);
-      const capped = merged.slice(0, MAX_WATCHLISTS);
-      const dropped = merged.length - capped.length;
-      setSaved(capped);
-      saveWatchlists(capped);
+      const { merged, added, skipped, limitSkipped } = importAllTXTWithLimit(saved, text);
+      setSaved(merged);
+      saveWatchlists(merged);
       const parts = [`Imported ${added}`];
       if (skipped) parts.push(`skipped ${skipped}`);
-      if (dropped) parts.push(`${dropped} over limit`);
+      if (limitSkipped) parts.push(`${limitSkipped} not imported (20-list limit reached)`);
       const msg = parts.join(", ");
       setLiveStatus(msg);
       toast(msg, {
@@ -646,7 +657,10 @@ function Index() {
     setFormat(nextFormat);
     setPrefix(nextPrefix);
     navigate({
-      search: (prev: SearchParams) => ({ ...prev, f: nextFormat, p: nextPrefix }),
+      search: (prev: SearchParams) => {
+        const { t: _t, c: _c, ...remaining } = prev;
+        return { ...remaining, f: nextFormat, p: nextPrefix };
+      },
     });
     const next = saved.map((w) => (w.id === item.id ? { ...w, lastUsedAt: Date.now() } : w));
     setSaved(next);

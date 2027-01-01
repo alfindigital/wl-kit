@@ -220,3 +220,16 @@ export function importAllTXT(
   }
   return { merged: [...toAdd, ...current], added, skipped };
 }
+
+// Cap only new imports: an existing list is never removed to make room.
+export function importAllTXTWithLimit(current: SavedWatchlist[], text: string) {
+  const result = importAllTXT(current, text);
+  const freeSlots = Math.max(0, MAX_WATCHLISTS - current.length);
+  const added = Math.min(result.added, freeSlots);
+  return {
+    merged: [...result.merged.slice(0, added), ...current],
+    added,
+    skipped: result.skipped,
+    limitSkipped: result.added - added,
+  };
+}

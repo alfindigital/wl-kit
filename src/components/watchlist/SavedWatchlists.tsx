@@ -572,28 +572,38 @@ export function SavedWatchlists({
                       >
                         <Upload className="h-3 w-3" />
                       </Button>
-                      <input
-                        ref={fileRef}
-                        type="file"
-                        accept="text/plain,.txt"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) onImport(f);
-                          e.target.value = "";
-                        }}
-                      />
                     </div>
                   </div>
                 </div>
               </>
             )}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="text/plain,.txt"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onImport(f);
+                e.target.value = "";
+              }}
+            />
             {filtered.length === 0 ? (
               items.length === 0 ? (
                 <div className="px-3 py-8 text-center">
                   <p className="text-sm text-muted-foreground">
                     Nothing saved yet. Paste tickers, then hit Save.
                   </p>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="mt-3 h-7 w-7 rounded-md"
+                    onClick={() => fileRef.current?.click()}
+                    aria-label="Import"
+                    title="Import"
+                  >
+                    <Upload className="h-3 w-3" />
+                  </Button>
                 </div>
               ) : (
                 <p className="px-3 py-6 text-center text-sm text-muted-foreground">No matches.</p>

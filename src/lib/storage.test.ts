@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exportAllTXT, importAllTXT, type SavedWatchlist } from "./storage";
+import { exportAllTXT, importAllTXT, importAllTXTWithLimit, type SavedWatchlist } from "./storage";
 
 const sample: SavedWatchlist[] = [
   {
@@ -91,5 +91,66 @@ describe("importAllTXT", () => {
     ]);
     const { merged } = importAllTXT([], json);
     expect(merged[0].tickers).toEqual(["BBCA", "BBRI"]);
+  });
+});
+
+describe("importAllTXTWithLimit", () => {
+  const lists = (count: number, prefix: string): SavedWatchlist[] =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `${prefix}-${i}`,
+      name: `${prefix} ${i}`,
+      tickers: ["BBCA"],
+      savedAt: i + 1,
+    }));
+
+  it("keeps all 12 existing lists and imports only 8 of 12 new lists", () => {
+    const current = lists(12, "existing");
+    const incoming = lists(12, "incoming");
+    const before = structuredClone(current);
+    const result = importAllTXTWithLimit(current, exportAllTXT(incoming));
+    expect(result.added).toBe(8);
+    expect(result.limitSkipped).toBe(4);
+    expect(result.skipped).toBe(0);
+    expect(result.merged).toHaveLength(20);
+    expect(result.merged.slice(8)).toEqual(current);
+    expect(result.merged.slice(0, 8).map((w) => w.id)).toEqual(
+      incoming.slice(0, 8).map((w) => w.id),
+    );
+    expect(current).toEqual(before); // Snapshot remains available for Undo.
+  });
+
+  it("imports into an empty device", () => {
+    const result = importAllTXTWithLimit([], exportAllTXT(sample));
+    expect(result.added).toBe(2);
+    expect(result.limitSkipped).toBe(0);
+    expect(result.merged.map((w) => w.id)).toEqual(["a1", "b2"]);
+  });
+
+  it("keeps every list when already at or beyond the limit", () => {
+    for (const count of [20, 22]) {
+      const current = lists(count, "existing");
+      const result = importAllTXTWithLimit(current, exportAllTXT(sample));
+      expect(result.merged).toEqual(current);
+      expect(result.added).toBe(0);
+      expect(result.limitSkipped).toBe(2);
+    }
+  });
+
+  it("counts duplicates separately and lets eligible imports fill the free slots", () => {
+    const current = lists(19, "existing");
+    const result = importAllTXTWithLimit(current, exportAllTXT([current[0], ...sample]));
+    expect(result.added).toBe(1);
+    expect(result.skipped).toBe(1);
+    expect(result.limitSkipped).toBe(1);
+    expect(result.merged[0].id).toBe("a1");
+    expect(result.merged.slice(1)).toEqual(current);
+  });
+
+  it("reports no limit skips when all imports fit exactly", () => {
+    const current = lists(18, "existing");
+    const result = importAllTXTWithLimit(current, exportAllTXT(sample));
+    expect(result.merged).toHaveLength(20);
+    expect(result.added).toBe(2);
+    expect(result.limitSkipped).toBe(0);
   });
 });
